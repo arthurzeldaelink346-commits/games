@@ -1,6 +1,5 @@
 // Hyrule Sonoro — ponto de entrada inicial.
-// O nome de distribuição e o identificador Android ficam em main.nvgt.ini.
+// A configuração do pacote Android fica em main.nvgt.ini.
 
 void main() {
-    set_application_name("Hyrule Sonoro");
 }
