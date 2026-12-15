@@ -1,4 +1,5 @@
-// Hyrule Sonoro — primeiro protótipo jogável com controles por toque e teclado.
+// Hyrule Sonoro — protótipo inicial com controles por toque e teclado.
+#include "touch.nvgt"
 // Os arquivos de áudio são carregados de assets/ quando estiverem presentes.
 #pragma asset assets
 
