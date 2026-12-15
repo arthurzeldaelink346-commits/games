@@ -15,9 +15,9 @@ O código verifica se cada WAV existe antes de tocar. Assim, a ausência de um a
 | Evento do jogo | Arquivo esperado |
 |---|---|
 | Link atacar | `assets/voices/OOT_YoungLink_Attack1.wav` |
-| Abrir baú grande | `assets/sfx/OOT_Chest_Big.wav` |
-| Encontrar segredo / recompensa | `assets/sfx/OOT_Secret.wav` |
-| Passo de exploração (temporário) | `assets/sfx/OOT_YoungLink_Jump1.wav` |
+| Abrir baú grande | `assets/sfx/world/OOT_Chest_Big.wav` |
+| Encontrar segredo / recompensa | `assets/sfx/world/OOT_Secret.wav` |
+| Passo de exploração (temporário) | `assets/sfx/steps/OOT_Steps_Grass1.wav` |
 | Nota D curta | `assets/ocarina/OOT_Notes_Ocarina_D_short.wav` |
 | Nota F curta | `assets/ocarina/OOT_Notes_Ocarina_F_short.wav` |
 | Nota A curta | `assets/ocarina/OOT_Notes_Ocarina_A_short.wav` |
@@ -41,7 +41,7 @@ Página de referência: https://noproblo.dayjo.org/zeldasounds/oot/
 - `OOT_Voices.zip` → `assets/voices/npcs/`.
 - `OOT_NatureSounds.zip` e `OOT_OtherSounds.zip` → `assets/sfx/world/`.
 
-A distribuição de gravações extraídas de um jogo comercial pode exigir autorização dos titulares dos direitos. Antes de publicar ou compartilhar um APK com esses arquivos, confirme as permissões aplicáveis. Para um lançamento público, prefira gravações próprias ou licenciadas.
+**Atenção aos direitos:** a própria FAQ da biblioteca descreve o uso como uma área legal cinzenta. O responsável diz que incentiva projetos criativos e não comerciais de fãs, mas pede que não se republique a coleção no próprio site sem contato prévio. Por isso, não vou copiar automaticamente os ZIPs para este repositório público nem incluí-los no APK distribuível sem autorização. Podemos manter o código pronto e testar com arquivos que você tenha autorização para usar. Veja a [FAQ da biblioteca](https://noproblo.dayjo.org/zeldasounds/zsfaq/).
 
 ## Próxima etapa
 Adicionar os arquivos autorizados às pastas acima, conferir os nomes reais dentro dos ZIPs e ampliar o mapa de eventos. O primeiro protótipo já tenta tocar os arquivos listados na tabela, mas a pasta de áudio ainda precisa ser preenchida e testada no aparelho.
