@@ -72,6 +72,13 @@ jobs:
           export NDK_PROJECT_PATH="$PWD"
           export NDK_OUT="$PWD/obj"
           export NDK_LIBS_OUT="$PWD/libs"
+          # Sincronizar a lista de fontes do Android.mk com o NVGT atual.
+          # cmp.c e miniaudio_phonon.c não existem mais em dep/ na revisão atual.
+          sed -i 's#../dep/cmp.c ##g; s#../dep/miniaudio_phonon.c ##g' Android.mk
+          echo "Fontes Android após sincronização:"
+          grep 'LOCAL_SRC_FILES_COMMON' -A3 Android.mk
+          test ! -e ../dep/cmp.c
+          test ! -e ../dep/miniaudio_phonon.c
           export APP_BUILD_SCRIPT="$PWD/Android.mk"
           export NDK_APPLICATION_MK="$PWD/Application.mk"
           "$ANDROID_NDK_HOME/ndk-build" NDK_PROJECT_PATH="$PWD" APP_BUILD_SCRIPT="$PWD/Android.mk" NDK_APPLICATION_MK="$PWD/Application.mk" BUILD_RUNNER=0 BUILD_STUB=1
