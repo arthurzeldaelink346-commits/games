@@ -30,3 +30,7 @@ Use somente músicas e efeitos originais, licenciados ou fornecidos com autoriza
 ## Sobre o NVGT
 
 NVGT significa Nonvisual Gaming Toolkit. É uma engine/toolkit para jogos acessíveis, com scripts em AngelScript e suporte a plataformas como Android. Veja https://www.nvgt.dev/docs/.
+
+
+## Compilação automática
+O workflow `Compilar Hyrule Sonoro para Android` é acionado por alterações no código e pode ser iniciado manualmente na aba Actions.
