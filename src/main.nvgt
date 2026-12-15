@@ -26,7 +26,7 @@ void move_player(int dx, int dy) {
     }
     player_x = next_x;
     player_y = next_y;
-    play_sfx("assets/sfx/OOT_YoungLink_Jump1.wav");
+    play_sfx("assets/sfx/steps/OOT_Steps_Grass1.wav");
     announce("Link caminhou. Posição " + player_x + ", " + player_y + ".");
     if (player_x == 2 && player_y == 2 && !chest_open)
         announce("Você encontrou um baú. Toque no centro da tela ou pressione E para abrir.");
@@ -54,9 +54,9 @@ void interact() {
     if (player_x == 2 && player_y == 2 && !chest_open) {
         chest_open = true;
         rupees += 20;
-        play_sfx("assets/sfx/OOT_Chest_Big.wav");
+        play_sfx("assets/sfx/world/OOT_Chest_Big.wav");
         wait(250);
-        play_sfx("assets/sfx/OOT_Secret.wav");
+        play_sfx("assets/sfx/world/OOT_Secret.wav");
         announce("Baú aberto! Você encontrou 20 rupias. Total: " + rupees + ".");
         return;
     }
