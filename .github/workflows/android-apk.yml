@@ -65,7 +65,9 @@ jobs:
           export NDK_PROJECT_PATH="$PWD"
           export NDK_OUT="$PWD/obj"
           export NDK_LIBS_OUT="$PWD/libs"
-          "$ANDROID_NDK_HOME/ndk-build" BUILD_RUNNER=0 BUILD_STUB=1
+          export APP_BUILD_SCRIPT="$PWD/Android.mk"
+          export NDK_APPLICATION_MK="$PWD/Application.mk"
+          "$ANDROID_NDK_HOME/ndk-build" NDK_PROJECT_PATH="$PWD" APP_BUILD_SCRIPT="$PWD/Android.mk" NDK_APPLICATION_MK="$PWD/Application.mk" BUILD_RUNNER=0 BUILD_STUB=1
           test -s "$NDK_LIBS_OUT/arm64-v8a/libgame.so"
           echo "Biblioteca nativa do stub gerada:"
           ls -lh "$NDK_LIBS_OUT/arm64-v8a/libgame.so"
