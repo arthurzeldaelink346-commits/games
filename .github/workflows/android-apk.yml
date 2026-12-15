@@ -49,7 +49,27 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/nvgt-src/jni"
           chmod +x gradlew
-          ./gradlew assembleRunnerDebug assembleStubRelease --no-daemon
+          cat > "$RUNNER_TEMP/maven-mirror.init.gradle" <<'EOF'
+          allprojects {
+            repositories {
+              maven {
+                name = "MavenCentralMirror"
+                url = uri("https://repo1.maven.org/maven2")
+              }
+            }
+          }
+          EOF
+          for attempt in 1 2 3; do
+            echo "Tentativa Gradle $attempt de 3"
+            if ./gradlew -I "$RUNNER_TEMP/maven-mirror.init.gradle" assembleRunnerDebug assembleStubRelease --no-daemon --refresh-dependencies; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Gradle falhou após 3 tentativas." >&2
+              exit 1
+            fi
+            sleep $((attempt * 20))
+          done
           STUB_BIN="$(find "$RUNNER_TEMP/nvgt-src" -type f -name nvgt_android.bin -print -quit)"
           if [ -z "$STUB_BIN" ]; then
             echo "O Gradle terminou, mas nvgt_android.bin não foi encontrado. Arquivos gerados relacionados:" >&2
