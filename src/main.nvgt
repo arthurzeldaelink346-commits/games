@@ -1,6 +1,6 @@
-// Hyrule Sonoro — ponto de entrada mínimo para validar o toolchain NVGT.
-// O protótipo completo e os controles de toque serão integrados depois da primeira
-// compilação bem-sucedida do ambiente Android.
+// Hyrule Sonoro — ponto de entrada inicial.
+// O nome de distribuição e o identificador Android ficam em main.nvgt.ini.
 
 void main() {
+    set_application_name("Hyrule Sonoro");
 }
