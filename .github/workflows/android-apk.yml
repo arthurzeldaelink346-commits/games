@@ -89,6 +89,46 @@ jobs:
             find "$RUNNER_TEMP/nvgt-src" -type f \( -name "nvgt_android*.bin" -o -name "*.apk" \) -print >&2
             exit 1
           fi
+          # O compilador NVGT exige que o stub contenha lib/arm64-v8a/libgame.so.
+          # Algumas versões do Android Gradle Plugin mudam o diretório de libs intermediárias
+          # usado por makestub.py; se o .bin vier incompleto, recuperamos a biblioteca do APK
+          # StubRelease ou dos intermediários gerados pelo próprio Gradle.
+          python3 - "$STUB_BIN" "$RUNNER_TEMP/nvgt-src/jni" <<'PY'
+          import os, sys, zipfile
+          stub, jni = sys.argv[1:]
+          target = "lib/arm64-v8a/libgame.so"
+          with zipfile.ZipFile(stub, "a", zipfile.ZIP_DEFLATED) as z:
+              if target in z.namelist():
+                  print("Stub já contém", target)
+                  raise SystemExit(0)
+              candidates = []
+              apk_root = os.path.join(jni, "build", "outputs", "apk")
+              for root, _, files in os.walk(apk_root):
+                  for name in files:
+                      if name.endswith(".apk") and "stub" in root.lower() and "release" in root.lower():
+                          candidates.append(os.path.join(root, name))
+              for apk in candidates:
+                  try:
+                      with zipfile.ZipFile(apk) as a:
+                          if target in a.namelist():
+                              z.writestr(target, a.read(target))
+                              print("Recuperado libgame.so do APK:", apk)
+                              raise SystemExit(0)
+                  except zipfile.BadZipFile:
+                      pass
+          # Fallback: localizar a biblioteca nos diretórios intermediários do Gradle.
+          for root, _, files in os.walk(os.path.join(jni, "build")):
+              if "libgame.so" in files:
+                  source = os.path.join(root, "libgame.so")
+                  z = zipfile.ZipFile(stub, "a", zipfile.ZIP_DEFLATED)
+                  z.write(source, target)
+                  z.close()
+                  print("Recuperado libgame.so dos intermediários:", source)
+                  raise SystemExit(0)
+          with zipfile.ZipFile(stub) as z:
+              print("Conteúdo do stub:", *z.namelist(), sep="\\n  ")
+          raise SystemExit("ERRO: libgame.so não foi produzido nem incluído no APK stub.")
+          PY
           echo "STUB_BIN=$STUB_BIN" >> "$GITHUB_ENV"
 
       - name: Baixar compilador NVGT para Linux
