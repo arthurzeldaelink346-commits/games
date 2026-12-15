@@ -50,7 +50,13 @@ jobs:
           cd "$RUNNER_TEMP/nvgt-src/jni"
           chmod +x gradlew
           ./gradlew assembleRunnerDebug assembleStubRelease --no-daemon
-          test -f release/stub/nvgt_android.bin
+          STUB_BIN="$(find "$RUNNER_TEMP/nvgt-src" -type f -name nvgt_android.bin -print -quit)"
+          if [ -z "$STUB_BIN" ]; then
+            echo "O Gradle terminou, mas nvgt_android.bin não foi encontrado. Arquivos gerados relacionados:" >&2
+            find "$RUNNER_TEMP/nvgt-src" -type f \( -name "nvgt_android*.bin" -o -name "*.apk" \) -print >&2
+            exit 1
+          fi
+          echo "STUB_BIN=$STUB_BIN" >> "$GITHUB_ENV"
 
       - name: Baixar compilador NVGT para Linux
         run: |
@@ -62,7 +68,7 @@ jobs:
           echo "NVGT_BIN=$NVGT_BIN" >> "$GITHUB_ENV"
           NVGT_HOME="$(dirname "$NVGT_BIN")"
           mkdir -p "$NVGT_HOME/stub"
-          cp "$RUNNER_TEMP/nvgt-src/jni/release/stub/nvgt_android.bin" "$NVGT_HOME/stub/nvgt_android.bin"
+          cp "$STUB_BIN" "$NVGT_HOME/stub/nvgt_android.bin"
           echo "NVGT_HOME=$NVGT_HOME" >> "$GITHUB_ENV"
 
       - name: Tentar compilar APK
