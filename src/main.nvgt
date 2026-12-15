@@ -1,0 +1,6 @@
+// Hyrule Sonoro — ponto de entrada mínimo para validar o toolchain NVGT.
+// O protótipo completo e os controles de toque serão integrados depois da primeira
+// compilação bem-sucedida do ambiente Android.
+
+void main() {
+}
