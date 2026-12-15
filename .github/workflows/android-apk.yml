@@ -53,7 +53,14 @@ jobs:
           git clone --recurse-submodules --depth 1 https://github.com/samtupy/nvgt.git "$RUNNER_TEMP/nvgt-src"
           cd "$RUNNER_TEMP/nvgt-src"
           curl -fL https://nvgt.dev/droidev.zip -o droidev.zip
-          unzip -q droidev.zip
+          mkdir -p droidev
+          # Android.mk espera as bibliotecas em ../droidev/lib a partir de jni/.
+          # O ZIP distribui lib/ e include/ na raiz; extraímos dentro de droidev/.
+          unzip -q droidev.zip -d droidev
+          echo "Verificando bibliotecas Android do NVGT:"
+          ls -lah droidev
+          ls -lah droidev/lib | head -40
+          test -s droidev/lib/libtiny-aes-c.a
 
       - name: Construir runner e stub Android do NVGT
         run: |
