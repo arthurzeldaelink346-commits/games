@@ -59,6 +59,16 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/nvgt-src/jni"
           chmod +x gradlew
+          # O build.gradle do NVGT gera os APKs Java, mas não declara externalNativeBuild.
+          # Portanto, precisamos compilar explicitamente os módulos nativos do Android.mk.
+          export ANDROID_NDK_HOME="$ANDROID_SDK_ROOT/ndk/27.2.12479018"
+          export NDK_PROJECT_PATH="$PWD"
+          export NDK_OUT="$PWD/obj"
+          export NDK_LIBS_OUT="$PWD/libs"
+          "$ANDROID_NDK_HOME/ndk-build" BUILD_RUNNER=0 BUILD_STUB=1
+          test -s "$NDK_LIBS_OUT/arm64-v8a/libgame.so"
+          echo "Biblioteca nativa do stub gerada:"
+          ls -lh "$NDK_LIBS_OUT/arm64-v8a/libgame.so"
           cat > "$RUNNER_TEMP/maven-mirror.init.gradle" <<'EOF'
           import org.gradle.api.artifacts.repositories.MavenArtifactRepository
           gradle.beforeProject { project ->
@@ -116,6 +126,14 @@ jobs:
                               raise SystemExit(0)
                   except zipfile.BadZipFile:
                       pass
+          # O ndk-build explícito gera a biblioteca em jni/libs/arm64-v8a.
+          ndk_lib = os.path.join(jni, "libs", "arm64-v8a", "libgame.so")
+          if os.path.isfile(ndk_lib):
+              z = zipfile.ZipFile(stub, "a", zipfile.ZIP_DEFLATED)
+              z.write(ndk_lib, target)
+              z.close()
+              print("Incluído libgame.so produzido pelo ndk-build:", ndk_lib)
+              raise SystemExit(0)
           # Fallback: localizar a biblioteca nos diretórios intermediários do Gradle.
           for root, _, files in os.walk(os.path.join(jni, "build")):
               if "libgame.so" in files:
