@@ -37,6 +37,16 @@ jobs:
         run: |
           yes | sdkmanager --licenses >/dev/null
           sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018"
+          # NVGT escolhe a versão mais alta de build-tools e presume que exista
+          # uma plataforma android-<major>. Imagens recentes do runner incluem
+          # build-tools 37, mas a plataforma correspondente pode se chamar
+          # android-37.0. Mantemos apenas 36.0.0 para casar com android-36.
+          echo "Build Tools disponíveis antes do ajuste:"
+          ls -1 "$ANDROID_SDK_ROOT/build-tools" || true
+          find "$ANDROID_SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 -type d ! -name "36.0.0" -print -exec rm -rf {} +
+          test -x "$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt2"
+          test -f "$ANDROID_SDK_ROOT/platforms/android-36/android.jar"
+          echo "Build Tools selecionado: 36.0.0"
 
       - name: Baixar código-fonte NVGT e dependências Android
         run: |
