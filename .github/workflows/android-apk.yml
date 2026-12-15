@@ -196,6 +196,24 @@ jobs:
         run: |
           export ANDROID_HOME="$ANDROID_SDK_ROOT"
           export ANDROID_NDK_HOME="$ANDROID_SDK_ROOT/ndk/27.2.12479018"
+          # O bundler Android do NVGT atual envia um argumento vazio ao aapt2
+          # entre --rename-manifest-package e --rename-resources-package.
+          # O AAPT2 interpreta esse argumento como um arquivo de entrada vazio
+          # e falha com "failed to open file". Interceptamos a chamada e removemos
+          # somente argumentos vazios, preservando todos os demais argumentos.
+          AAPT2_DIR="$ANDROID_SDK_ROOT/build-tools/36.0.0"
+          mv "$AAPT2_DIR/aapt2" "$AAPT2_DIR/aapt2.real"
+          cat > "$AAPT2_DIR/aapt2" <<'SH'
+          #!/usr/bin/env bash
+          set -e
+          args=()
+          for arg in "$@"; do
+            if [[ -n "$arg" ]]; then args+=("$arg"); fi
+          done
+          exec "$(dirname "$0")/aapt2.real" "${args[@]}"
+          SH
+          chmod +x "$AAPT2_DIR/aapt2"
+          "$AAPT2_DIR/aapt2" version
           "$NVGT_BIN" --compile --platform=android src/main.nvgt
 
       - name: Localizar APK gerado
