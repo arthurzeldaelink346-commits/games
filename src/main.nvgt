@@ -1,7 +1,7 @@
 // Hyrule Sonoro — protótipo jogável em evolução.
 #include "touch.nvgt"
 #include "settings.nvgt"
-#pragma asset assets
+#pragma asset ../assets
 
 int player_x = 0;
 int player_y = 0;
