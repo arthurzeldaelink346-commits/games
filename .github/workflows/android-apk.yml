@@ -227,6 +227,18 @@ jobs:
           cp "$APK" Hyrule-Sonoro.apk
           echo "path=Hyrule-Sonoro.apk" >> "$GITHUB_OUTPUT"
 
+      - name: Validar APK antes de publicar
+        run: |
+          set -euo pipefail
+          APK="${{ steps.apk.outputs.path }}"
+          test -s "$APK"
+          unzip -tq "$APK"
+          BADGING="$("$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt" dump badging "$APK")"
+          printf '%s\\n' "$BADGING" | grep -F "package: name='com.hyrulesonoro.game'"
+          printf '%s\\n' "$BADGING" | grep -F "application-label:'Hyrule Sonoro'"
+          unzip -l "$APK" | grep -F "lib/arm64-v8a/libgame.so"
+          echo "APK íntegro, com pacote, nome e biblioteca ARM64 verificados."
+
       - name: Publicar APK como artefato
         uses: actions/upload-artifact@v4
         with:
