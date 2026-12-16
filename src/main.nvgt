@@ -1,4 +1,4 @@
-// Hyrule Sonoro — protótipo jogável em evolução.
+// Hyrule Sonoro — protótipo de exploração acessível em evolução.
 #include "touch.nvgt"
 #include "settings.nvgt"
 #pragma asset "../assets"
@@ -8,6 +8,14 @@ int player_y = 0;
 int rupees = 0;
 bool chest_open = false;
 bool rupee_count_mode = false;
+bool mounted = false;
+bool epona_called = false;
+bool shop_open = false;
+int carrot_meter = 6;
+int game_minutes = 8 * 60;
+int time_tick = 0;
+int area_index = 0;
+string areas[4] = {"Vila Kokiri", "Rancho Lon Lon", "Floresta", "Lago Hylia"};
 
 settings game_settings;
 touch_gesture_manager touch;
@@ -20,13 +28,18 @@ dictionary@ touch_gestures = {
     {"single_tap1f", KEY_E},
     {"double_tap1f", KEY_O},
     {"long_press1f", KEY_LSHIFT},
-    {"double_tap2f", KEY_SPACE}
+    {"double_tap2f", KEY_SPACE},
+    {"triple_tap2f", KEY_C},
+    {"quadruple_tap4f", KEY_V}
 };
 touch_keyboard_interface touch_controls(touch, touch_gestures);
 
 sound step_sound;
+sound gallop_sound;
 bool step_sound_loaded = false;
+bool gallop_sound_loaded = false;
 bool step_looping = false;
+bool gallop_looping = false;
 
 void announce(const string &in message) {
     screen_reader_speak(message, true);
@@ -38,36 +51,51 @@ void play_sfx(const string &in relative_path) {
 }
 
 void update_step_audio(bool moving) {
+    if (mounted) {
+        if (gallop_sound_loaded && moving && !gallop_looping) gallop_looping = gallop_sound.play_looped();
+        else if ((!moving || !mounted) && gallop_looping) {
+            gallop_sound.stop();
+            gallop_looping = false;
+        }
+        return;
+    }
     if (!step_sound_loaded) return;
-    if (moving && !step_looping) {
-        step_looping = step_sound.play_looped();
-    } else if (!moving && step_looping) {
+    if (moving && !step_looping) step_looping = step_sound.play_looped();
+    else if (!moving && step_looping) {
         step_sound.stop();
         step_looping = false;
     }
 }
 
+void stop_movement_audio() {
+    if (step_looping) { step_sound.stop(); step_looping = false; }
+    if (gallop_looping) { gallop_sound.stop(); gallop_looping = false; }
+}
+
 void move_player(int dx, int dy) {
-    int next_x = player_x + dx;
-    int next_y = player_y + dy;
+    int speed = mounted ? 2 : 1;
+    int next_x = player_x + dx * speed;
+    int next_y = player_y + dy * speed;
     if (next_x < -8 || next_x > 8 || next_y < -8 || next_y > 8) {
-        announce("Você chegou ao limite desta área.");
+        announce("Você chegou ao limite desta região. Explore outro caminho ou use a canção de teleporte.");
         return;
     }
     player_x = next_x;
     player_y = next_y;
-    announce("Link caminhou. Posição " + player_x + ", " + player_y + ".");
-    if (player_x == 2 && player_y == 2 && !chest_open)
+    if (mounted) announce("Epona galopa pela região. Posição " + player_x + ", " + player_y + ".");
+    else announce("Link caminhou. Posição " + player_x + ", " + player_y + ".");
+    if (area_index == 0 && player_x == 2 && player_y == 2 && !chest_open)
         announce("Você encontrou um baú. Pressione E para abrir.");
+    if (area_index == 1 && player_x == 0 && player_y == 0)
+        announce("Você está perto da entrada do Rancho Lon Lon.");
 }
 
 void attack() {
-    play_sfx("assets/voices/OOT_YoungLink_Attack1.wav");
-    announce("Link ataca com a espada!");
+    announce("Esta aventura é de exploração tranquila: não há inimigos, chefes ou masmorras para combater.");
 }
 
 void play_ocarina() {
-    announce("Link toca uma sequência na ocarina.");
+    announce("Link toca a ocarina. Você pode apreciar a melodia.");
     play_sfx("assets/ocarina/OOT_Notes_Ocarina_D_short.wav");
     wait(180);
     play_sfx("assets/ocarina/OOT_Notes_Ocarina_F_short.wav");
@@ -79,6 +107,62 @@ void play_ocarina() {
     play_sfx("assets/ocarina/OOT_Notes_Ocarina_D2_short.wav");
 }
 
+void play_epona_song() {
+    announce("Link toca a Canção de Epona.");
+    play_sfx("assets/ocarina/OOT_Eponas_Song.wav");
+    wait(350);
+    if (area_index != 1) {
+        announce("A melodia ecoa por Hyrule. Epona está no Rancho Lon Lon. Use a canção de teleporte para visitar o rancho.");
+        return;
+    }
+    if (!epona_called) {
+        epona_called = true;
+        announce("Você ouve Epona se aproximando. Epona chegou! Suba nela.");
+        wait(700);
+    }
+    if (!mounted) {
+        mounted = true;
+        stop_movement_audio();
+        play_sfx("assets/sfx/horse/OOT_Epona_Mount.wav");
+        announce("Link montou em Epona. Deslize para andar e use o gesto de três toques com dois dedos, ou C, para dar uma chibatada e acelerar.");
+    } else {
+        announce("Epona já está com você. Você está montado.");
+    }
+}
+
+void whip_epona() {
+    if (!mounted) { announce("Você precisa estar montado em Epona para usar a chibata."); return; }
+    if (carrot_meter <= 0) {
+        announce("O medidor de cenouras está vazio. Aguarde um pouco para ele recarregar.");
+        return;
+    }
+    carrot_meter--;
+    play_sfx("assets/sfx/horse/OOT_Epona_Whip.wav");
+    announce("Link deu uma chibatada. Epona acelerou. Cenouras restantes: " + carrot_meter + ".");
+    if (carrot_meter == 0) announce("O medidor de cenouras está vazio e começará a recarregar.");
+}
+
+void dismount_epona() {
+    if (!mounted) { announce("Link já está no chão."); return; }
+    stop_movement_audio();
+    play_sfx("assets/sfx/horse/OOT_Epona_Dismount.wav");
+    wait(180);
+    play_sfx("assets/voices/OOT_YoungLink_Land.wav");
+    mounted = false;
+    announce("Link desmontou de Epona e está em pé no chão.");
+}
+
+void teleport_song() {
+    stop_movement_audio();
+    if (mounted) dismount_epona();
+    area_index++;
+    if (area_index >= 4) area_index = 0;
+    player_x = 0;
+    player_y = 0;
+    announce("Link toca a canção de teleporte. Você chegou a " + areas[area_index] + ". Explore livremente esta região.");
+    play_sfx("assets/ocarina/OOT_Teleport_Song.wav");
+}
+
 void toggle_rupee_mode() {
     rupee_count_mode = !rupee_count_mode;
     if (game_settings.active)
@@ -87,7 +171,7 @@ void toggle_rupee_mode() {
 }
 
 void interact() {
-    if (player_x == 2 && player_y == 2 && !chest_open) {
+    if (area_index == 0 && player_x == 2 && player_y == 2 && !chest_open) {
         chest_open = true;
         rupees += 20;
         play_sfx("assets/sfx/world/OOT_Chest_Big.wav");
@@ -98,17 +182,25 @@ void interact() {
                 wait(90);
             }
             play_sfx("assets/sfx/items/OOT_Get_Rupee_ChangeDone.wav");
-        } else {
-            play_sfx("assets/sfx/items/OOT_Get_Rupee.wav");
-        }
+        } else play_sfx("assets/sfx/items/OOT_Get_Rupee.wav");
         announce("Baú aberto! Você encontrou 20 rupias. Total: " + rupees + ".");
         return;
     }
-    if (chest_open && player_x == 2 && player_y == 2) {
-        announce("O baú está vazio. Você tem " + rupees + " rupias.");
+    if (area_index == 1 && player_x >= -1 && player_x <= 1 && player_y >= -1 && player_y <= 1) {
+        shop_open = !shop_open;
+        if (shop_open) announce("Você entrou na loja do rancho. Uma garrafa de leite custa 10 rupias. Pressione E para comprar ou E novamente para sair.");
+        else announce("Você saiu da loja.");
         return;
     }
-    announce("Não há nada para pegar aqui. Explore e procure o baú.");
+    if (shop_open) {
+        if (rupees >= 10) {
+            rupees -= 10;
+            play_sfx("assets/sfx/items/OOT_Get_SmallItem1.wav");
+            announce("Você comprou leite por 10 rupias. Saldo: " + rupees + ".");
+        } else announce("Você não tem rupias suficientes. Saldo: " + rupees + ".");
+        return;
+    }
+    announce("Não há nada para interagir aqui. Continue explorando " + areas[area_index] + ".");
 }
 
 void main() {
@@ -117,19 +209,20 @@ void main() {
     if (game_settings.setup("HyruleSonoro", "Hyrule Sonoro", false))
         rupee_count_mode = game_settings.read_number("rupee_count_mode", 0) != 0;
     step_sound_loaded = step_sound.load("assets/sfx/steps/OOT_Steps_Grass1.wav");
+    gallop_sound_loaded = gallop_sound.load("assets/sfx/horse/OOT_Epona_Gallop.wav");
     wait(80);
-    announce("Bem-vindo a Hyrule Sonoro. Setas ou W A S D movem Link. Segure Shift para correr. Espaço ataca, O toca a ocarina e E interage. Na tela, deslize para os lados ou para baixo para andar, deslize para cima com um dedo para alternar o som das rupias, e para cima com dois dedos para andar para frente. Toque duas vezes para tocar a ocarina. Segure um dedo e use outro para correr.");
+    announce("Bem-vindo a Hyrule Sonoro, uma aventura tranquila de exploração livre. Não há inimigos, chefes ou masmorras. Setas ou W A S D movem Link. Shift corre. E interage. O toca uma melodia. P toca a Canção de Epona quando você está no Rancho Lon Lon. T toca a canção de teleporte e leva você a outra região. Montado, C ou três toques com dois dedos usa a chibata. V ou quatro toques com quatro dedos desmonta. Deslize para cima com um dedo para alternar o som das rupias.");
     int movement_clock = 0;
+    int carrot_clock = 0;
     while (!key_pressed(KEY_ESCAPE) && !key_pressed(KEY_AC_BACK)) {
         wait(5);
         touch.monitor();
-
         bool moving = key_down(KEY_UP) || key_down(KEY_W) || key_down(KEY_DOWN) || key_down(KEY_S) ||
                       key_down(KEY_LEFT) || key_down(KEY_A) || key_down(KEY_RIGHT) || key_down(KEY_D);
         update_step_audio(moving);
         if (moving) {
             movement_clock++;
-            int interval = (key_down(KEY_LSHIFT) || key_down(KEY_RSHIFT)) ? 10 : 24;
+            int interval = mounted ? 8 : ((key_down(KEY_LSHIFT) || key_down(KEY_RSHIFT)) ? 10 : 24);
             if (movement_clock >= interval) {
                 movement_clock = 0;
                 if (key_down(KEY_UP) || key_down(KEY_W)) move_player(0, -1);
@@ -137,18 +230,41 @@ void main() {
                 else if (key_down(KEY_LEFT) || key_down(KEY_A)) move_player(-1, 0);
                 else if (key_down(KEY_RIGHT) || key_down(KEY_D)) move_player(1, 0);
             }
-        } else {
-            movement_clock = 0;
-        }
+        } else movement_clock = 0;
 
+        time_tick++;
+        if (time_tick >= 12000) {
+            time_tick = 0;
+            game_minutes += 5;
+            if (game_minutes >= 24 * 60) game_minutes = 0;
+            if (game_minutes % 60 == 0) {
+                int hour = game_minutes / 60;
+                announce("O tempo passou. Agora são " + hour + " horas em Hyrule.");
+            }
+        }
+        if (carrot_meter < 6) {
+            carrot_clock++;
+            if (carrot_clock >= 2400) {
+                carrot_clock = 0;
+                carrot_meter++;
+                if (carrot_meter == 6) {
+                    play_sfx("assets/sfx/horse/OOT_Epona_Carrot_Full.wav");
+                    announce("O medidor de cenouras está cheio novamente.");
+                }
+            }
+        }
         if (key_pressed(KEY_SPACE)) attack();
         if (key_pressed(KEY_O)) play_ocarina();
+        if (key_pressed(KEY_P)) play_epona_song();
+        if (key_pressed(KEY_T)) teleport_song();
         if (key_pressed(KEY_E)) interact();
         if (key_pressed(KEY_R)) toggle_rupee_mode();
+        if (key_pressed(KEY_C)) whip_epona();
+        if (key_pressed(KEY_V)) dismount_epona();
         if (key_pressed(KEY_H))
-            announce("Ajuda. Setas ou W A S D movem Link. Segure Shift para correr. Espaço ataca. O toca a ocarina. E abre o baú. Deslizar para cima com um dedo alterna o som das rupias.");
+            announce("Ajuda. Explore as regiões com as setas ou W A S D. E interage. O toca uma melodia. P chama Epona no rancho. T teleporta entre regiões. C usa a chibata quando montado. V desmonta.");
     }
-    update_step_audio(false);
+    stop_movement_audio();
     if (game_settings.active) game_settings.close();
     screen_reader_speak("Até logo. Hyrule Sonoro encerrado.", true);
 }
