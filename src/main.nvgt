@@ -15,7 +15,7 @@ int carrot_meter = 6;
 int game_minutes = 8 * 60;
 int time_tick = 0;
 int area_index = 0;
-string areas[4] = {"Vila Kokiri", "Rancho Lon Lon", "Floresta", "Lago Hylia"};
+array<string> areas = {"Vila Kokiri", "Rancho Lon Lon", "Floresta", "Lago Hylia"};
 
 settings game_settings;
 touch_gesture_manager touch;
