@@ -1,36 +1,64 @@
-// Hyrule Sonoro — protótipo inicial com controles por toque e teclado.
+// Hyrule Sonoro — protótipo jogável em evolução.
 #include "touch.nvgt"
-// Os arquivos de áudio são carregados de assets/ quando estiverem presentes.
+#include "settings.nvgt"
 #pragma asset assets
 
 int player_x = 0;
 int player_y = 0;
 int rupees = 0;
 bool chest_open = false;
+bool rupee_count_mode = false;
 
-bool play_sfx(const string &in relative_path) {
-    sound effect;
-    if (!effect.load(relative_path)) return false;
-    return effect.play_wait();
-}
+settings game_settings;
+touch_gesture_manager touch;
+dictionary@ touch_gestures = {
+    {"swipe_left1f", KEY_LEFT},
+    {"swipe_right1f", KEY_RIGHT},
+    {"swipe_down1f", KEY_DOWN},
+    {"swipe_up1f", KEY_R},
+    {"swipe_up2f", KEY_UP},
+    {"single_tap1f", KEY_E},
+    {"double_tap1f", KEY_O},
+    {"long_press1f", KEY_LSHIFT},
+    {"double_tap2f", KEY_SPACE}
+};
+touch_keyboard_interface touch_controls(touch, touch_gestures);
+
+sound step_sound;
+bool step_sound_loaded = false;
+bool step_looping = false;
 
 void announce(const string &in message) {
     screen_reader_speak(message, true);
 }
 
+void play_sfx(const string &in relative_path) {
+    sound effect;
+    if (effect.load(relative_path)) effect.play();
+}
+
+void update_step_audio(bool moving) {
+    if (!step_sound_loaded) return;
+    if (moving && !step_looping) {
+        step_looping = step_sound.play_looped();
+    } else if (!moving && step_looping) {
+        step_sound.stop();
+        step_looping = false;
+    }
+}
+
 void move_player(int dx, int dy) {
     int next_x = player_x + dx;
     int next_y = player_y + dy;
-    if (next_x < -2 || next_x > 2 || next_y < -2 || next_y > 2) {
-        announce("Você chegou ao limite desta clareira.");
+    if (next_x < -8 || next_x > 8 || next_y < -8 || next_y > 8) {
+        announce("Você chegou ao limite desta área.");
         return;
     }
     player_x = next_x;
     player_y = next_y;
-    play_sfx("assets/sfx/steps/OOT_Steps_Grass1.wav");
     announce("Link caminhou. Posição " + player_x + ", " + player_y + ".");
     if (player_x == 2 && player_y == 2 && !chest_open)
-        announce("Você encontrou um baú. Toque no centro da tela ou pressione E para abrir.");
+        announce("Você encontrou um baú. Pressione E para abrir.");
 }
 
 void attack() {
@@ -39,7 +67,7 @@ void attack() {
 }
 
 void play_ocarina() {
-    announce("Link toca uma pequena sequência na ocarina.");
+    announce("Link toca uma sequência na ocarina.");
     play_sfx("assets/ocarina/OOT_Notes_Ocarina_D_short.wav");
     wait(180);
     play_sfx("assets/ocarina/OOT_Notes_Ocarina_F_short.wav");
@@ -51,13 +79,28 @@ void play_ocarina() {
     play_sfx("assets/ocarina/OOT_Notes_Ocarina_D2_short.wav");
 }
 
+void toggle_rupee_mode() {
+    rupee_count_mode = !rupee_count_mode;
+    if (game_settings.active)
+        game_settings.write_number("rupee_count_mode", rupee_count_mode ? 1 : 0);
+    announce(rupee_count_mode ? "Modo de contagem de rupias ativado." : "Modo de som normal das rupias ativado.");
+}
+
 void interact() {
     if (player_x == 2 && player_y == 2 && !chest_open) {
         chest_open = true;
         rupees += 20;
         play_sfx("assets/sfx/world/OOT_Chest_Big.wav");
         wait(250);
-        play_sfx("assets/sfx/world/OOT_Secret.wav");
+        if (rupee_count_mode) {
+            for (int i = 0; i < 4; i++) {
+                play_sfx("assets/sfx/items/OOT_Get_Rupee_Change.wav");
+                wait(90);
+            }
+            play_sfx("assets/sfx/items/OOT_Get_Rupee_ChangeDone.wav");
+        } else {
+            play_sfx("assets/sfx/items/OOT_Get_Rupee.wav");
+        }
         announce("Baú aberto! Você encontrou 20 rupias. Total: " + rupees + ".");
         return;
     }
@@ -65,43 +108,47 @@ void interact() {
         announce("O baú está vazio. Você tem " + rupees + " rupias.");
         return;
     }
-    announce("Não há nada para pegar aqui. Explore a clareira e procure o baú no canto nordeste.");
-}
-
-void on_touch_down(uint64 device, const touch_finger &finger) {
-    // Controles táteis em zonas: esquerda/direita nas laterais,
-    // cima/baixo nas bordas superior/inferior e interação no centro.
-    if (finger.y < 0.22) {
-        play_ocarina();
-    } else if (finger.y > 0.78) {
-        move_player(0, 1);
-    } else if (finger.x < 0.28) {
-        move_player(-1, 0);
-    } else if (finger.x > 0.72) {
-        move_player(1, 0);
-    } else if (finger.y < 0.5) {
-        move_player(0, -1);
-    } else {
-        interact();
-    }
+    announce("Não há nada para pegar aqui. Explore e procure o baú.");
 }
 
 void main() {
     show_window("Hyrule Sonoro");
-    on_touch_finger_down += on_touch_down;
+    touch.add_touch_interface(touch_controls);
+    if (game_settings.setup("HyruleSonoro", "Hyrule Sonoro", false))
+        rupee_count_mode = game_settings.read_number("rupee_count_mode", 0) != 0;
+    step_sound_loaded = step_sound.load("assets/sfx/steps/OOT_Steps_Grass1.wav");
     wait(80);
-    announce("Bem-vindo a Hyrule Sonoro. Você controla Link em uma pequena clareira. Use as setas ou deslize os dedos pelas zonas da tela para caminhar. Pressione espaço para atacar, O para tocar a ocarina, E para interagir e Escape ou Voltar para sair. Procure o baú no canto nordeste.");
+    announce("Bem-vindo a Hyrule Sonoro. Setas ou W A S D movem Link. Segure Shift para correr. Espaço ataca, O toca a ocarina e E interage. Na tela, deslize para os lados ou para baixo para andar, deslize para cima com um dedo para alternar o som das rupias, e para cima com dois dedos para andar para frente. Toque duas vezes para tocar a ocarina. Segure um dedo e use outro para correr.");
+    int movement_clock = 0;
     while (!key_pressed(KEY_ESCAPE) && !key_pressed(KEY_AC_BACK)) {
         wait(5);
-        if (key_pressed(KEY_UP) || key_pressed(KEY_W)) move_player(0, -1);
-        if (key_pressed(KEY_DOWN) || key_pressed(KEY_S)) move_player(0, 1);
-        if (key_pressed(KEY_LEFT) || key_pressed(KEY_A)) move_player(-1, 0);
-        if (key_pressed(KEY_RIGHT) || key_pressed(KEY_D)) move_player(1, 0);
+        touch.monitor();
+
+        bool moving = key_down(KEY_UP) || key_down(KEY_W) || key_down(KEY_DOWN) || key_down(KEY_S) ||
+                      key_down(KEY_LEFT) || key_down(KEY_A) || key_down(KEY_RIGHT) || key_down(KEY_D);
+        update_step_audio(moving);
+        if (moving) {
+            movement_clock++;
+            int interval = (key_down(KEY_LSHIFT) || key_down(KEY_RSHIFT)) ? 10 : 24;
+            if (movement_clock >= interval) {
+                movement_clock = 0;
+                if (key_down(KEY_UP) || key_down(KEY_W)) move_player(0, -1);
+                else if (key_down(KEY_DOWN) || key_down(KEY_S)) move_player(0, 1);
+                else if (key_down(KEY_LEFT) || key_down(KEY_A)) move_player(-1, 0);
+                else if (key_down(KEY_RIGHT) || key_down(KEY_D)) move_player(1, 0);
+            }
+        } else {
+            movement_clock = 0;
+        }
+
         if (key_pressed(KEY_SPACE)) attack();
         if (key_pressed(KEY_O)) play_ocarina();
         if (key_pressed(KEY_E)) interact();
+        if (key_pressed(KEY_R)) toggle_rupee_mode();
         if (key_pressed(KEY_H))
-            announce("Ajuda. Setas ou W A S D movem Link. Espaço ataca. O toca a ocarina. E abre o baú. No toque, use as laterais para andar, o topo para a ocarina e o centro para interagir.");
+            announce("Ajuda. Setas ou W A S D movem Link. Segure Shift para correr. Espaço ataca. O toca a ocarina. E abre o baú. Deslizar para cima com um dedo alterna o som das rupias.");
     }
+    update_step_audio(false);
+    if (game_settings.active) game_settings.close();
     screen_reader_speak("Até logo. Hyrule Sonoro encerrado.", true);
 }
