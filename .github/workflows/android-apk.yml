@@ -224,7 +224,8 @@ jobs:
             echo "Nenhum APK foi encontrado após a compilação." >&2
             exit 1
           fi
-          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          cp "$APK" Hyrule-Sonoro.apk
+          echo "path=Hyrule-Sonoro.apk" >> "$GITHUB_OUTPUT"
 
       - name: Publicar APK como artefato
         uses: actions/upload-artifact@v4
