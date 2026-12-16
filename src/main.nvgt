@@ -186,18 +186,17 @@ void interact() {
         announce("Baú aberto! Você encontrou 20 rupias. Total: " + rupees + ".");
         return;
     }
-    if (area_index == 1 && player_x >= -1 && player_x <= 1 && player_y >= -1 && player_y <= 1) {
-        shop_open = !shop_open;
-        if (shop_open) announce("Você entrou na loja do rancho. Uma garrafa de leite custa 10 rupias. Pressione E para comprar ou E novamente para sair.");
-        else announce("Você saiu da loja.");
-        return;
-    }
     if (shop_open) {
         if (rupees >= 10) {
             rupees -= 10;
             play_sfx("assets/sfx/items/OOT_Get_SmallItem1.wav");
             announce("Você comprou leite por 10 rupias. Saldo: " + rupees + ".");
         } else announce("Você não tem rupias suficientes. Saldo: " + rupees + ".");
+        return;
+    }
+    if (area_index == 1 && player_x >= -1 && player_x <= 1 && player_y >= -1 && player_y <= 1) {
+        shop_open = true;
+        announce("Você entrou na loja do rancho. Uma garrafa de leite custa 10 rupias. Pressione E para comprar; pressione Escape para sair do jogo.");
         return;
     }
     announce("Não há nada para interagir aqui. Continue explorando " + areas[area_index] + ".");
@@ -233,7 +232,7 @@ void main() {
         } else movement_clock = 0;
 
         time_tick++;
-        if (time_tick >= 12000) {
+        if (time_tick >= 60000) {
             time_tick = 0;
             game_minutes += 5;
             if (game_minutes >= 24 * 60) game_minutes = 0;
